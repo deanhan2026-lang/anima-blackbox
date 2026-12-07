@@ -6,6 +6,11 @@
 
 [English](README_EN.md)
 
+**能力图谱**：[DVEF 公开复算](https://github.com/deanhan2026-lang/dvef-open-recompute) · [mesh-identity](https://github.com/deanhan2026-lang/mesh-identity) · [SOMA 自治层](https://github.com/deanhan2026-lang/anima-soma) · [MemGuard](https://github.com/deanhan2026-lang/anima-memguard) · [完整索引](https://github.com/deanhan2026-lang/anima-agent)
+
+> 机器可读的能力声明见 [`capabilities.json`](capabilities.json)。
+
+
 **架构与治理文档**：[架构白皮书](docs/ARCHITECTURE.md) · [航空黑匣子借鉴](docs/AVIATION_LESSONS.md) · [介质权限闸门](docs/STORAGE_GATE.md)
 
 > 状态：**参考实现（reference implementation）**。不是生产级系统，不接真实执行链路，不含系统账号隔离。边界见文末。
