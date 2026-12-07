@@ -165,12 +165,38 @@ A2A 的 `message.parts` 同样压成 `[{kind, sha256, size}]`，原文不落盘�
 
 ```
 adapters/a2a_mcp/
-├── adapter.py      # 核心转换层（纯标准库）
-├── selftest.py     # 40/40 自测，含 7 组反向测试
-├── demo.py         # 最小可用示例
+├── adapter.py         # 核心转换层（纯标准库）
+├── selftest.py        # 40/40 自测，含 7 组反向测试
+├── verify_claims.py   # 对外宣称核验闸门（9/9）
+├── demo.py            # 最小可用示例
 └── README.md
 ```
 
+### 对外宣称核验闸门
+
+`verify_claims.py` 是纪律闸门：**任何要写进对外材料（BoF 邮件、issue 评论、README、演讲）的能力主张，都必须在这里有对应的 PASS。跑不过 = 不能说。**
+
+```bash
+python3 -X utf8 adapters/a2a_mcp/verify_claims.py
+```
+
+当前 9 项主张全部实测通过：
+
+| 主张 | 实测依据 |
+|---|---|
+| 两账写入分离，A 账写入者不能写 B 账 | `E-PERM-DENIED: A_WRITER 无权写execution账` |
+| 第三方可从两账字节独立重放出判定 | `verdict=MISMATCH score=1` |
+| 缺失账判 INCONCLUSIVE（不伪装成 MISMATCH） | `reason=E-MISSING-LEDGER` |
+| 单边账判 INCONCLUSIVE | `verdict=INCONCLUSIVE` |
+| 参数越界必须检出 | `gaps=['PARAM_OUT_OF_SCOPE']` |
+| 适配器不改协议消息结构、无协议/网络依赖 | 源码扫描无 `a2a`/`mcp`/`requests`/`socket` 导入 |
+| 参数与 A2A parts 只留摘要，原文不落盘 | 原文串不出现在事件 JSON 中 |
+| 适配器自测全绿 | `40 PASS / 0 FAIL` |
+| **边界诚实：进程级隔离，非 OS 账号级** | 源码确认隔离靠进程内 token 校验，未用 `chmod`/`uid` 等 OS 权限机制 |
+
+最后一项是**刻意写进核验的**：我们对外说话时必须同时声明这条边界。夸大隔离强度会自毁信任，而信任是本项目的唯一资产。
+
+---
 ## 状态
 
 **参考实现（reference implementation）**，非生产级系统。不接真实执行链路，不含系统账号隔离，不含传输层绑定（只吃已解出的协议字段）。
