@@ -13,7 +13,10 @@
       "entrypoint": "ledgers.py",
       "verify_command": "python3 -X utf8 selftest_b0.py",
       "evidence_strength": "sandbox-prototype",
-      "boundaries": ["写下不可改 ≠ 写下时为真", "B0 进程级隔离，非 OS 账号级"]
+      "boundaries": [
+        "写下不可改 ≠ 写下时为真",
+        "B0 进程级隔离，非 OS 账号级"
+      ]
     },
     {
       "id": "gap-detection",
@@ -21,7 +24,10 @@
       "entrypoint": "reconciler.py",
       "verify_command": "python3 -X utf8 selftest_b0.py",
       "evidence_strength": "sandbox-prototype",
-      "boundaries": ["不产 verdict，只产判定单元", "对照器是下游消费者，不是黑匣子组件"]
+      "boundaries": [
+        "不产 verdict，只产判定单元",
+        "对照器是下游消费者，不是黑匣子组件"
+      ]
     },
     {
       "id": "forge-protection",
@@ -29,7 +35,9 @@
       "entrypoint": "attestation.py",
       "verify_command": "python3 -X utf8 selftest_b0.py",
       "evidence_strength": "sandbox-prototype",
-      "boundaries": ["真实凭证持有者区分属 B1，需 OS 账号级权限"]
+      "boundaries": [
+        "真实凭证持有者区分属 B1，需 OS 账号级权限"
+      ]
     },
     {
       "id": "b1-criterion-checkers",
@@ -37,7 +45,22 @@
       "entrypoint": "verify_b1.py, verify_mechanism.py",
       "verify_command": "python3 -X utf8 verify_b1.py && python3 -X utf8 verify_mechanism.py",
       "evidence_strength": "reference-implementation",
-      "boundaries": ["检验器只证明参考实现可用，不证明任何外部节点达成 B1"]
+      "boundaries": [
+        "检验器只证明参考实现可用，不证明任何外部节点达成 B1"
+      ]
+    },
+    {
+      "id": "protocol-adapters-a2a-mcp",
+      "summary": "A2A/MCP 协议事件 → 黑匣子双账（A 账声明/B 账执行）转换适配器，独立中间件，不修改协议消息结构；产出可由外部第三方重放的三态判定",
+      "entrypoint": "adapters/a2a_mcp/adapter.py",
+      "verify_command": "python3 -X utf8 adapters/a2a_mcp/selftest.py",
+      "evidence_strength": "reference-implementation",
+      "boundaries": [
+        "只承诺「经过 A2A/MCP 协议出口的行为能被记录和判定」，不承诺全量覆盖 Agent 行为",
+        "不定义新的记录格式；引用外部既有规范而非替换",
+        "不修改协议消息结构，协议方无需接受任何提案即可独立使用",
+        "参数与 A2A parts 只留 sha256 摘要，原文不落盘"
+      ]
     }
   ],
   "integration": {
@@ -52,7 +75,7 @@
     "不产生选择压结论，不判定行为对错"
   ],
   "related": [
-    "https://github.com/deanhan2026-lang/dvef-open-recompute",
+    "https://github.com/deanhan2026-lang/anima-dvef-open-recompute",
     "https://github.com/deanhan2026-lang/asg-rs-refimpl",
     "https://github.com/deanhan2026-lang/mesh-identity"
   ]

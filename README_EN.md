@@ -110,4 +110,4 @@ Key design choices:
 
 MIT © 2026 ANIMASTELLAR TECHNOLOGY (SHENZHEN) CO., LTD. See [LICENSE](LICENSE).
 
-Related recomputable format: [DVEF-001](https://github.com/deanhan2026-lang/dvef-001).
+Related recomputable format: [DVEF-001](https://github.com/deanhan2026-lang/anima-dvef-001).

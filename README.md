@@ -6,9 +6,11 @@
 
 [English](README_EN.md)
 
-**能力图谱**：[DVEF 公开复算](https://github.com/deanhan2026-lang/dvef-open-recompute) · [mesh-identity](https://github.com/deanhan2026-lang/mesh-identity) · [SOMA 自治层](https://github.com/deanhan2026-lang/anima-soma) · [MemGuard](https://github.com/deanhan2026-lang/anima-memguard) · [完整索引](https://github.com/deanhan2026-lang/anima-agent)
+**能力图谱**：[DVEF 公开复算](https://github.com/deanhan2026-lang/anima-dvef-open-recompute) · [mesh-identity](https://github.com/deanhan2026-lang/mesh-identity) · [SOMA 自治层](https://github.com/deanhan2026-lang/anima-soma) · [MemGuard](https://github.com/deanhan2026-lang/anima-memguard) · [完整索引](https://github.com/deanhan2026-lang/anima-agent)
 
 > 机器可读的能力声明见 [`capabilities.json`](capabilities.json)。
+
+**协议适配器**：[A2A / MCP → 黑匣子双账适配器](adapters/a2a_mcp/) —— 把协议事件转成可重放判定，独立中间件，不改协议。
 
 
 **架构与治理文档**：[架构白皮书](docs/ARCHITECTURE.md) · [航空黑匣子借鉴](docs/AVIATION_LESSONS.md) · [介质权限闸门](docs/STORAGE_GATE.md)
@@ -118,4 +120,4 @@ Watchdog ── 检测 sidecar 掉线 / 日志段缺失
 
 MIT © 2026 ANIMASTELLAR TECHNOLOGY (SHENZHEN) CO., LTD. 见 [LICENSE](LICENSE)。
 
-关联可复算格式：[DVEF-001](https://github.com/deanhan2026-lang/dvef-001)（判定依据格式，同体系）。
+关联可复算格式：[DVEF-001](https://github.com/deanhan2026-lang/anima-dvef-001)（判定依据格式，同体系）。
