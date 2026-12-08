@@ -1,0 +1,16 @@
+{
+  "id": "join-fail-03",
+  "profile": "jcs-vs-withdrawn-jcs-n",
+  "description": "MUST-FAIL: the withdrawn jcs-n normalization (drop null and empty members) must not be used as a jcs join key.",
+  "spec_ref": "CPB REGISTRY.md line 119 (jcs) / line 118 (jcs-n withdrawn)",
+  "must_fail": true,
+  "input": {
+    "z": null,
+    "a": {},
+    "m": [],
+    "s": "CPB"
+  },
+  "value_a": "7b3ef8ebf31ee38952860dd3f30c2e0d101dcdbcd9972e3ed8108ef9cff0d7cb",
+  "value_b": "f3b908493d563aef1fd4ef9a1c553b657767847ec7436ebe75b87a773e2b764f",
+  "join_assertion": "value_a != value_b  (else MUST-FAIL)"
+}
