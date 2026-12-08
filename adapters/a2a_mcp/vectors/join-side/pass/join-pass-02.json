@@ -1,0 +1,24 @@
+{
+  "id": "join-pass-02",
+  "profile": "aer1-metadata-hash",
+  "description": "PASS: AER-1 section 3.1 closed six-member block, code-point order, ensure_ascii escaping.",
+  "spec_ref": "AER-1 section 3.1 / section 7.1; corpus v1.6.1 vector cf19cf12",
+  "must_fail": false,
+  "input_receipt": {
+    "id": "cf19cf12-b286-4379-9c82-effdd2c1d7e1",
+    "created_at": "2026-10-30T12:00:00.000Z",
+    "output_hash": "sha256:3f75761e4bbb9c197df3cd33364c6294a0fad2fde9ab40048663c992e3fa3d0f",
+    "provenance_class": "EXECUTED BY ZAMBO",
+    "receipt_schema_version": "0.4",
+    "tool": {
+      "name": "café_audit",
+      "version": "4.0.0",
+      "scope": "public"
+    }
+  },
+  "pinned_function": "code-point member order, ensure_ascii=True, compact, SHA-256",
+  "digest_alg": "SHA-256",
+  "digest_representation": "sha256:<bare-hex>",
+  "expected_digest": "0e1e788381b6baf7454527bf89d79c89ffda850f148539e327af4ad639388aa1",
+  "join_assertion": "computed == recorded metadata_hash"
+}
