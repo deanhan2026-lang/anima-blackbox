@@ -195,6 +195,16 @@ def c9():
                 if ok else '意外：出现 OS 权限机制 %s' % uses_os_perm)
 
 
+def c10():
+    """宣称：跨账关联不受两侧序列化差异影响（关联摘要单一口径）。"""
+    import subprocess
+    r = subprocess.run([sys.executable, '-X', 'utf8',
+                        os.path.join(_HERE, 'cross_ledger_vectors.py')],
+                       capture_output=True, text=True, encoding='utf-8')
+    tail = [l for l in (r.stdout or '').splitlines() if 'PASS /' in l]
+    return (r.returncode == 0 and tail), (tail[-1].strip() if tail else 'no summary')
+
+
 CLAIMS = [
     ('两账写入分离：A 账写入者不能写 B 账', c1),
     ('第三方可从两账字节独立重放出判定', c2),
@@ -205,6 +215,7 @@ CLAIMS = [
     ('参数与 A2A parts 只留摘要，原文不落盘', c7),
     ('适配器自测全绿', c8),
     ('边界诚实：进程级隔离，非 OS 账号级', c9),
+    ('跨账关联不受两侧序列化差异影响', c10),
 ]
 
 for name, fn in CLAIMS:
