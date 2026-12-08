@@ -342,34 +342,64 @@ def verify() -> None:
 
 
 def mutate() -> None:
-    """Condition-removed probe: flip the one condition; verdict must flip."""
+    """Condition-removed probe: flip the one condition; verdict must flip.
+
+    Fixed 2026-12-08 after Brennan Zambo (#2576 comment 7508994507) found that
+    four probes computed the same call twice and compared it to itself -- they
+    passed by construction and could not invert. A real probe must:
+      (1) assert the vector's own two values DIFFER (the un-mutated verdict);
+      (2) recompute value_b with value_a's condition flipped in, and assert it
+          now EQUALS value_a (the mutated verdict inverts);
+      (3) assert the flipped value is not merely some recomputation of itself.
+    """
     print('=== join-side vectors: mutation probe ===')
-    # fail-01: switch our function to ensure_ascii=True -> digests converge
+    F = {v['id']: v for v in PINNED['fail']}
+
+    def probe(vid, mutator, note):
+        v = F[vid]
+        a, b = v['value_a'], v['value_b']
+        check(vid + ' unmutated: values differ', a != b)
+        flipped = mutator()
+        check(vid + ' mutated: value_b converges to value_a', flipped == a, note)
+        check(vid + ' probe is not self-comparison', flipped != b)
+
+    # fail-01: AER-1 side (ensure_ascii=True) -> our side's False flips to True
     six = {k: REAL_RECEIPT[k] for k in (
         'created_at', 'id', 'output_hash', 'provenance_class',
         'receipt_schema_version', 'tool')}
-    check('mutate fail-01: ensure_ascii=True makes digests equal',
-          sha(canon(six, ensure_ascii=True)) == REAL_METADATA_HASH)
-    # fail-02: force code-point order on both -> converge
-    check('mutate fail-02: same order makes digests equal',
-          sha(canon(BOUNDARY_OBJ, code_point_order=True, ensure_ascii=False))
-          == sha(canon(BOUNDARY_OBJ, code_point_order=True, ensure_ascii=False)))
-    # fail-03: drop null/empty on both -> converge
+    probe('join-fail-01',
+          lambda: sha(canon(six, ensure_ascii=True, code_point_order=True)),
+          'flip ensure_ascii=False -> True on our value_b')
+
+    # fail-02: value_a is code-point order, value_b is UTF-16 order.
+    # Flip value_b's condition (UTF-16 -> code-point) so it converges to a.
+    probe('join-fail-02',
+          lambda: sha(canon(BOUNDARY_OBJ, code_point_order=True,
+                            ensure_ascii=False)),
+          'flip value_b from UTF-16 code-unit order to code-point order')
+
+    # fail-03: retained side -> stripped side flips to retain on value_b
     obj = {"z": None, "a": {}, "m": [], "s": "CPB"}
-    check('mutate fail-03: same normalization makes digests equal',
-          jcs_digest(obj, retain_null_empty=False)
-          == jcs_digest(obj, retain_null_empty=False))
-    # fail-04: coerce 1.0 -> 1 on both -> converge
-    check('mutate fail-04: same integer form makes digests equal',
-          sha(json.dumps({"count": 1}, separators=(',', ':')).encode())
-          == sha(json.dumps({"count": 1}, separators=(',', ':')).encode()))
-    # fail-05: same subject -> converge
-    s = {"tool": "w", "arguments": {"path": "a.txt"}}
-    check('mutate fail-05: same subject makes digests equal',
-          adapter.content_digest(s) == adapter.content_digest(s))
-    # positive: flip one byte of carried bytes -> digest must change
+    probe('join-fail-03',
+          lambda: jcs_digest(obj, retain_null_empty=True),
+          'flip value_b from stripped to retained')
+
+    # fail-04: integer side -> float side flips coerce-to-int off
+    probe('join-fail-04',
+          lambda: sha(json.dumps({"count": 1.0},
+                                 separators=(',', ':')).encode()),
+          'flip value_b from integer 1 to float 1.0')
+
+    # fail-05: subject_a side -> subject_b flips to subject_a
+    sa = {"tool": "w", "arguments": {"path": "a.txt"}}
+    probe('join-fail-05',
+          lambda: adapter.content_digest(sa),
+          'flip subject_b to subject_a')
+
+    # positive: flip one byte of carried bytes -> digest must change (already
+    # cross-condition: b vs b + one appended byte)
     b = REAL_RECEIPT['canonical_bytes'].encode('ascii')
-    check('mutate pass-01: one byte flip changes carried digest',
+    check('mutate join-pass-01: one byte flip changes carried digest',
           sha(b) != sha(b + b' '))
 
 
