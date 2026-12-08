@@ -1,0 +1,22 @@
+{
+  "id": "join-fail-05",
+  "profile": "distinct-subject",
+  "description": "MUST-FAIL: a different subject must never join.",
+  "spec_ref": "cross_ledger_vectors.py vector 4",
+  "must_fail": true,
+  "subject_a": {
+    "tool": "w",
+    "arguments": {
+      "path": "a.txt"
+    }
+  },
+  "subject_b": {
+    "tool": "w",
+    "arguments": {
+      "path": "b.txt"
+    }
+  },
+  "value_a": "6a7301c9bdf38fead1626f5568ee73dc7f6a7c9774338be9b2a6f862cf2c22bf",
+  "value_b": "72b884efec0f1e6e693dea1367e5111182dfe53473fdc302cb96452fcd378c83",
+  "join_assertion": "value_a != value_b  (else MUST-FAIL)"
+}
