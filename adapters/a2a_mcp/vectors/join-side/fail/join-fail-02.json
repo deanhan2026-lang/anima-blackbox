@@ -1,0 +1,15 @@
+{
+  "id": "join-fail-02",
+  "profile": "code-point-vs-utf16-order",
+  "description": "MUST-FAIL: a code-point-order digest is not a join key under RFC 8785 UTF-16 code-unit order (U+E000 boundary).",
+  "spec_ref": "RFC 8785 section 3.2.3; AER-1 section 3.1",
+  "must_fail": true,
+  "input": {
+    "tool": "x",
+    "a": 1,
+    "a😀": 2
+  },
+  "value_a": "fb6d7af78e9b25b6345152cc4bd47992597e710576402ee0f655027cbc20228d",
+  "value_b": "b37901f44bb1831e92e5ef7075e1f771c062a2fddd1bfb0421851d4fd5068165",
+  "join_assertion": "value_a != value_b  (else MUST-FAIL)"
+}
