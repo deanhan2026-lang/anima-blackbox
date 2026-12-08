@@ -1,0 +1,13 @@
+{
+  "id": "join-fail-04",
+  "profile": "float-vs-integer",
+  "description": "MUST-FAIL: 1.0 and 1 under a producer-local choice are different digests; the choice to coerce is not local.",
+  "spec_ref": "RFC 8785 section 3.2.2.3; PR 691 rationale",
+  "must_fail": true,
+  "input": {
+    "count": 1.0
+  },
+  "value_a": "dfa53b44c37f852a9d4257f9d2baa8e7e60e096f44b420a5bada9e8adb07a397",
+  "value_b": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+  "join_assertion": "value_a != value_b  (else MUST-FAIL)"
+}
