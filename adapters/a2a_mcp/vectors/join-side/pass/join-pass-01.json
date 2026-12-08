@@ -1,0 +1,12 @@
+{
+  "id": "join-pass-01",
+  "profile": "cross-system-carried-bytes",
+  "description": "PASS: both systems hash the exact carried bytes; neither re-canonicalizes the other's record.",
+  "spec_ref": "A2A #2576 comment 7507382680 (field mapping); AER-1 section 4",
+  "must_fail": false,
+  "carried_bytes_b64": "eyJpbnB1dHMiOnsiY2l0eSI6IkF1c3RpbiJ9LCJpc3N1ZXJfY2xhaW1zIjp7InByb3ZlbmFuY2VfY2xhc3MiOiJFWEVDVVRFRCBCWSBaQU1CTyJ9LCJvdXRwdXRzIjoicmVwb3J0IHJlYWR5IiwicmVjZWlwdF9zY2hlbWFfdmVyc2lvbiI6IjAuNCIsInRvb2wiOiJjYWbDqV9hdWRpdCJ9",
+  "digest_alg": "SHA-256",
+  "digest_representation": "bare-hex",
+  "expected_digest": "f9386481cd97c2e4e9d0d80098816049662af101880b1f61369efb659ecbaa8d",
+  "join_assertion": "side_a_digest == side_b_digest"
+}
