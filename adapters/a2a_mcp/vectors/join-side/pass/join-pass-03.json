@@ -1,0 +1,18 @@
+{
+  "id": "join-pass-03",
+  "profile": "anima-content-digest",
+  "description": "PASS: our two ledgers agree under our own pinned function (single-side invariant that the join relies on).",
+  "spec_ref": "anima-blackbox adapters/a2a_mcp/adapter.py:content_digest",
+  "must_fail": false,
+  "subject": {
+    "tool": "write_file",
+    "arguments": {
+      "path": "/报表/q3.csv"
+    }
+  },
+  "pinned_function": "code-point order, compact, ensure_ascii=False, SHA-256 over assoc_key(protocol, action_key, subject)",
+  "digest_alg": "SHA-256",
+  "digest_representation": "bare-hex",
+  "expected_digest": "c2b28a6f770d1ae2522c3a1126081a07f8b84988600e2c1dbcf7ce70093b629d",
+  "join_assertion": "claim_digest == action_digest == expected_digest"
+}
