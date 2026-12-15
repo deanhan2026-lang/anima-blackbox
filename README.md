@@ -17,7 +17,7 @@
 
 **架构与治理文档**：[架构白皮书](docs/ARCHITECTURE.md) · [航空黑匣子借鉴](docs/AVIATION_LESSONS.md) · [介质权限闸门](docs/STORAGE_GATE.md)
 
-> 状态：**参考实现（reference implementation）**。不是生产级系统，不接真实执行链路，不含系统账号隔离。边界见文末。
+> 状态：**参考实现（reference implementation）**。不是生产级系统，不含系统账号隔离。核心机制已在一条真实事件源上完成端到端核验（数据脱敏，见「端到端核验」）；这仍不等于生产可用或外部有效。边界见文末。
 
 ---
 
@@ -28,9 +28,10 @@ git clone https://github.com/deanhan2026-lang/anima-blackbox.git && cd anima-bla
 python3 -X utf8 selftest_b0.py     # 24/24 PASS
 python3 -X utf8 canon_vectors.py   # canonical 对齐向量 ALL PASS
 python3 -X utf8 chain.py           # 混合口径分段校验 5/5 PASS
+python3 -X utf8 mvp_runner.py      # 端到端核验运行器 14/14 PASS
 ```
 
-**你应该看到**：`黑匣子自测：24/24 PASS` / `canonical vectors self-test: ALL PASS` / `chain segmented self-test: 5/5 PASS`。
+**你应该看到**：`黑匣子自测：24/24 PASS` / `canonical vectors self-test: ALL PASS` / `chain segmented self-test: 5/5 PASS` / `MVP 骨架自测：14/14 PASS`。
 
 再校验发布包完整性：`sha256sum -c MANIFEST.sha256`（macOS: `shasum -a 256 -c`）。
 
@@ -80,7 +81,47 @@ Watchdog ── 检测 sidecar 掉线 / 日志段缺失
 | `watchdog.py` | sidecar 掉线检测，标记日志段缺失 |
 | `canon_vectors.py` / `.json` | 跨实现 canonical 口径对齐向量（键序 / 非ASCII / 转义 / 数字四类坑） |
 | `selftest_b0.py` | 全套自测，逐条验收下方判据 |
+| `mvp_runner.py` | 端到端核验运行器：真实账本链校验 / 载体拔离比对 / 判定重放 / 回执 |
 | `MANIFEST.sha256` | 发布包完整性清单 |
+
+
+---
+
+## 端到端核验：从「机制能跑」到「真实账本上跑通」
+
+`selftest_b0.py` 的事件由自测构造——这验证机制正确，但不验证它能吃真实账本。
+`mvp_runner.py` 补上这一刀：同一套判据直接读两本 JSONL 账本文件，走完四步。
+
+**交付前三问**（为什么要有这一层）：
+- **Q1 本质问题**：参考实现能跑，为什么还不够？因为"自测构造事件"永远无法暴露真实账本的口径漂移、载体拔离、scope 不可核等问题——机制正确 ≠ 机制在真实输入上正确。
+- **Q2 证据性质**：这一层给的是"做对了"（端到端实测运行输出），不是"做得对"的设计声明；但它是**单实现自证**，不是外部独立复算。
+- **Q3 反方攻击**：拿一份混合口径账本用错分段点去验，会不会把真实事件误报成"被改"？会——所以运行器附阴性对照（用对分段点→OK、用错→检出假差额），并强制分段点由调用方显式给、不猜测。
+
+四步判据（一条命令或分调用）：
+
+```bash
+python3 mvp_runner.py --verify-ledgers --dir <账本目录> \
+  --legacy-till-claim <A账分段点> --legacy-till-exec <B账分段点>
+python3 mvp_runner.py --detach-check --before '<before.json>' --after '<after.json>'
+python3 mvp_runner.py --replay --unit <判定单元.json>
+python3 mvp_runner.py --receipt --dir <账本目录> --unit <判定单元.json> --out <回执.md>
+```
+
+| # | 判据 | 证据形态 | 成色 |
+|---|---|---|---|
+| ① 真实事件源 | 两账至少 N 条非构造事件，`verify_chain_segmented` 逐条重算 seq/prev/entry_hash | 账本实体 + 链头，与独立存档逐字一致 | 已实测通过（数据脱敏，不入公开包） |
+| ② 载体拔离见证 | 拔离前后链头逐位一致 | `--detach-check` 输出 | 判据与工具就绪；需配合方回执 |
+| ③ 判定单元重放 | `reconcile → seal → replay`，摘要一致 | `CL1-digest-consistency`，`ok=true` | 已实测通过 |
+| ④ 反向样本判别力 | 说了没做 / 做了没说 → 检出差额 | `selftest_b0.py` ①②，24/24 绿 | 已覆盖 |
+
+**一个必须如实说的诚实结果**：真实账本跑 `reconcile` 得到的是 `INCONCLUSIVE / E-SCOPE-UNRESOLVABLE`，
+不是 `MATCH`——因为账本里的 `scope_ref` 指向持有方内部注册表，另一方没有该注册表，
+按规则（scope 不可核 → INCONCLUSIVE）就必须这样判。**空账或不可核的 scope 不许伪装成"无差额"**；
+硬造一个 MATCH 才是造假。拿到同版 scope 注册表后可升级到 `CL2-semantic` 真语义重放。
+
+**这条链路验证了什么、没验证什么**：验证了账本完整、可复算、判定单元自洽、差额判别力有效；
+**没有**验证事件"写入时为真"（链只保证写入后没被改），**也没有**产生任何外部有效性证据——
+运行器由本参考实现提供，`replay` 自洽只到 CL1，不等于外部独立复算。有限深度残余不因此消失。
 
 ---
 
