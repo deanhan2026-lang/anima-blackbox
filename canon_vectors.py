@@ -4,7 +4,7 @@
 用途：JS 侧 (JSON.stringify) 与 Python 侧 (canon) 对同一批对象算哈希，
 逐条比对。对不上 = 口径没对齐，此时任何 entry_hash 比对都是假差额。
 
-这不是"验证瞬的账本"，是"验证两边的尺子是否同一把"——验③的前置。
+这不是"验证某份账本"，是"验证两边的尺子是否同一把"——跨实现重放的前置。
 
 设计原则：
 - 固定向量，不取时钟、不取随机；
@@ -49,7 +49,7 @@ VECTORS = [
 
 
 def export_vectors(path=None):
-    """导出给瞬的向量表（含我方 expected，裸 hex）。只含测试数据，无内部信息。"""
+    """导出跨实现对齐向量表（含参考实现 expected，裸 hex）。只含测试数据。"""
     path = path or os.path.join(HERE, 'canon_vectors.json')
     out = {
         'spec_version': '0.1',
