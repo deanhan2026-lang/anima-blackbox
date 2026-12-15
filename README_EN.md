@@ -89,6 +89,32 @@ Key design choices:
 
 **Two real bugs the self-test caught and we fixed** (recorded honestly): ① the test script passed `scope` to the wrong function (test bug, not product); ② **a real interface mismatch** — `authority_level` hidden inside `content` caused out-of-scope execution to go undetected; fixed by promoting it to a top-level structured field included in the chain digest. Lesson: an authorization level must be a discriminable top-level field, not buried in content.
 
+
+---
+
+## End-to-end verification: from "mechanism runs" to "runs on a real ledger"
+
+`selftest_b0.py` uses constructed events — it proves the mechanism is correct, not that it
+consumes real ledgers. `mvp_runner.py` closes that gap: the same criteria read two JSONL
+ledger files and run four checks.
+
+- **① Real event source** — both ledgers contain non-constructed events; `verify_chain_segmented`
+  recomputes seq / prev_hash / entry_hash. Verified on one real source (data redacted, not in this package).
+- **② Carrier detachment** — ledger head before/after physical removal compared bit-for-bit via
+  `--detach-check`. Criteria and tool ready; requires the custodian's receipt.
+- **③ Verdict replay** — `reconcile → seal → replay`, digest consistent at `CL1-digest-consistency`.
+- **④ Negative controls** — said-not-done / done-not-said must be detected (`selftest_b0.py` ①②, 24/24).
+
+**An honest result worth stating**: running `reconcile` on the real ledger yielded
+`INCONCLUSIVE / E-SCOPE-UNRESOLVABLE`, not `MATCH` — the ledger's `scope_ref` pointed to a
+registry unavailable to the verifier, and the rule mandates INCONCLUSIVE when scope is
+unverifiable. Empty ledgers or unverifiable scopes must never be dressed up as "no discrepancy".
+
+This chain verified integrity, recomputability, verdict self-consistency and negative-control
+power. It did **not** verify that events were true when written (a hash chain only proves
+post-write integrity), nor did it produce external validity evidence — the runner is from this
+reference implementation and `replay` self-consistency stops at CL1. The finite-depth residual stands.
+
 ---
 
 ## Boundaries
