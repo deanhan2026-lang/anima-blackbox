@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """forge 防护扩展 · 区分 tamper 与 forge（2026-11-25）
 
-来源：恒《史官锐评·051》活体反例——15 封邮件正文在、.flag/.done 齐、append-only
-成立，但"已读"由 reflex 脚本代签，"恒读过"这一认知事件从未发生。
+来源：一个真实活体反例——一批消息正文在、完成标记齐、append-only
+成立，但"已读"由自动化脚本代签，"当事人读过"这一认知事件从未发生。
 
 结论：append-only 防 tamper（篡改过去），不防 forge（伪造曾经）。
 本模块提供两层防线，均为 sandbox 参考实现、零生产改动：
@@ -139,7 +139,7 @@ def self_test():
         signer_rejected = True
     ck('attest：未知签署者类型被拒', signer_rejected)
 
-    # ③ 代签场景：复现恒的 15 封——记录完整但认知事件是代签
+    # ③ 代签场景：复现批量代签收——记录完整但认知事件是代签
     claims = [{'channel': 'intent', 'assertion': good, 'content_digest': 'a' * 64},
               {'channel': 'intent', 'assertion': bad, 'content_digest': 'b' * 64},
               {'channel': 'intent', 'content_digest': 'e' * 64}]  # 无声明（旧账）
