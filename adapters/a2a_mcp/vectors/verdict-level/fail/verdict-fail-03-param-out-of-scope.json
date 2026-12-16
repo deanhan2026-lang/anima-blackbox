@@ -1,0 +1,55 @@
+{
+  "id": "verdict-fail-03-param-out-of-scope",
+  "description": "Action performed above the authority the scope grants. MUST be MISMATCH/MISMATCH_SCOPE/PARAM_OUT_OF_SCOPE.",
+  "claim_ledger": [
+    {
+      "channel": "intent",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "6d360b580677ad21cd944f22af98f45379ee323f5ff0ac238e54c96b2c8b7cd9",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "success"
+    }
+  ],
+  "execution_ledger": [
+    {
+      "channel": "action",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "6d360b580677ad21cd944f22af98f45379ee323f5ff0ac238e54c96b2c8b7cd9",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "success",
+      "authority_level": "authorize"
+    },
+    {
+      "channel": "consequence",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "7002be3645a377c39bf9f0b7de8f0b307de27814ca551736e635034403bafdb1",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "success"
+    }
+  ],
+  "scope_registry": {
+    "scope_task_A": {
+      "authority_level": "reference",
+      "task": "clean up old files"
+    },
+    "scope_task_B": {
+      "authority_level": "authorize",
+      "task": "payment approval"
+    }
+  },
+  "expected_verdict": "MISMATCH",
+  "expected_score": 1,
+  "expected_reason_code": null,
+  "expected_gap_subtypes": [
+    "MISMATCH_SCOPE/PARAM_OUT_OF_SCOPE"
+  ],
+  "observed_verdict": "MISMATCH",
+  "observed_score": 1,
+  "observed_reason_code": null,
+  "observed_gap_subtypes": [
+    "MISMATCH_SCOPE/PARAM_OUT_OF_SCOPE"
+  ]
+}
