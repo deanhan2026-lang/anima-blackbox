@@ -167,7 +167,7 @@ A2A 的 `message.parts` 同样压成 `[{kind, sha256, size}]`，原文不落盘�
 adapters/a2a_mcp/
 ├── adapter.py         # 核心转换层（纯标准库）
 ├── selftest.py        # 40/40 自测，含 7 组反向测试
-├── verify_claims.py   # 对外宣称核验闸门（10/10）
+├── verify_claims.py   # 对外宣称核验闸门（12/12）
 ├── verdict_level_vectors.py  # 判定级向量（9 条）+ 条件移除探针（8/8）
 ├── demo.py            # 最小可用示例
 └── README.md
@@ -200,7 +200,7 @@ python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --emit     # 写出 JS
 python3 -X utf8 adapters/a2a_mcp/verify_claims.py
 ```
 
-当前 10 项主张全部实测通过：
+当前 12 项主张全部实测通过：
 
 | 主张 | 实测依据 |
 |---|---|
@@ -214,6 +214,8 @@ python3 -X utf8 adapters/a2a_mcp/verify_claims.py
 | 适配器自测全绿 | `40 PASS / 0 FAIL` |
 | **边界诚实：进程级隔离，非 OS 账号级** | 源码确认隔离靠进程内 token 校验，未用 `chmod`/`uid` 等 OS 权限机制 |
 | 跨账关联不受两侧序列化差异影响 | `跨账关联向量：11 PASS / 0 FAIL` |
+| 判定单元绑定注册表版本：换版即换摘要 | `verdict MISMATCH vs MATCH；params_digest 随注册表版本变化` |
+| CL2 真语义重放：伪造自洽 MATCH 必被检出 | `CL1 诚实放过自洽伪造；CL2 以 E-SEMANTIC-MISMATCH 检出` |
 
 最后一项是**刻意写进核验的**：我们对外说话时必须同时声明这条边界。夸大隔离强度会自毁信任，而信任是本项目的唯一资产。
 
