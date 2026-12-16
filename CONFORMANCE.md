@@ -10,7 +10,6 @@ conformance vectors". That figure was a rounded impression, not a measured count
 superseded by the numbers below, which are derived from the files in this repository and
 can be recomputed with the commands given. We would rather correct a number ourselves than
 have a reader find the discrepancy.
-
 ## What is actually in the repository
 
 | Surface | Count | How to reproduce |
@@ -18,7 +17,8 @@ have a reader find the discrepancy.
 | Canonicalization vectors (`canon_vectors.json`) | 5 | `python3 -c "import json;print(len(json.load(open('canon_vectors.json'))['vectors']))"` |
 | Join-side positive vectors | 4 | `ls adapters/a2a_mcp/vectors/join-side/pass/*.json \| wc -l` |
 | Join-side MUST-FAIL vectors | 5 | `ls adapters/a2a_mcp/vectors/join-side/fail/*.json \| wc -l` |
-| Explicit conformance vectors total | **14** | 5 + 4 + 5 |
+| Verdict-level vectors (`vectors/verdict-level/`) | 9 | `ls adapters/a2a_mcp/vectors/verdict-level/*/*.json \| wc -l` |
+| Explicit conformance vectors total | **23** | 5 + 4 + 5 + 9 |
 
 ## Separate from vectors: checks and negative probes
 
@@ -33,16 +33,37 @@ cannot be added together by accident.
 | Cross-ledger association vectors | 11 PASS / 0 FAIL | `python3 -X utf8 adapters/a2a_mcp/cross_ledger_vectors.py` |
 | Adapter self-test | 40 PASS / 0 FAIL | `python3 -X utf8 adapters/a2a_mcp/selftest.py` |
 | MVP runner self-test | 14/14 PASS | `python3 -X utf8 mvp_runner.py --self-test` |
+| Verdict-level vectors | 9/9 PASS | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py` |
+| Verdict-level seal checks | 9/9 PASS | (same command, second section) |
 | Published-claim verification gate | 10/10 PASS | `python3 -X utf8 adapters/a2a_mcp/verify_claims.py` |
-| Release-package integrity | 40/40 OK | `sha256sum -c MANIFEST.sha256` |
+| Release-package integrity | 50/50 OK | `sha256sum -c MANIFEST.sha256` |
 | Negative-condition probes (join-side) | 5 | `python3 -X utf8 adapters/a2a_mcp/join_side_vectors.py` |
+| Negative-condition probes (verdict-level) | 8/8 | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --mutate` |
+
+## The two negative directions, and why they are the hard ones
+
+The verdict-level set exists because the join-key set cannot cover it. Brennan's
+question on the A2A AUDIT-slot issue was whether a `MISMATCH` needs a negative vector
+at the slot level, and his answer was that no verdict-level negative set existed on
+either side yet. These are the two directions it has to cover:
+
+- a `MISMATCH` that a checker must not read as `INCONCLUSIVE` — each named gap kind
+  must produce MISMATCH *of that kind*, with the subtype pinned;
+- an `INCONCLUSIVE` that a checker must not read as `MISMATCH` — a missing ledger is a
+  statement about the evidence, and reporting it as MISMATCH would be a false
+  accusation against the audited party.
+
+Every INCONCLUSIVE vector carries a `reason_code`; a bare INCONCLUSIVE is not a legal
+sealed output. This is the same zero-value rule that ERC-8373 applies to `unverifiable`:
+the unread default must be the safe value, never a silent yes.
 
 ## Rule for external statements
 
-Use **"14 explicit conformance vectors (5 canonicalization + 4 positive join-side + 5
-MUST-FAIL join-side), plus the separately published negative probes and self-tests"**.
-Do not use a single combined number. The counts above are the authoritative surface as of
-2026-12-16; if vectors are added, update this file and the count gate together.
+Use **"23 explicit conformance vectors (5 canonicalization + 4 positive join-side + 5
+MUST-FAIL join-side + 9 verdict-level), plus the separately published negative probes and
+self-tests"**. Do not use a single combined number, and do not round. The counts above are
+the authoritative surface as of 2026-12-16; if vectors are added, update this file and the
+manifest together.
 
 ## Boundary
 
