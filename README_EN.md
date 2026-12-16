@@ -10,6 +10,8 @@ Pure Python standard library, zero dependencies, zero production changes, refere
 
 **Architecture & governance docs**: [Architecture whitepaper](docs/ARCHITECTURE.md) · [Aviation black box lessons](docs/AVIATION_LESSONS.md) · [Storage permission gate](docs/STORAGE_GATE.md)
 
+**Exact conformance counts** (with the command that reproduces each one): [CONFORMANCE.md](CONFORMANCE.md)
+
 ---
 
 ## Thirty seconds, no pip / no network
@@ -71,6 +73,7 @@ Key design choices:
 | `reconciler.py` | claim/action gap reconciliation → replayable verdict unit (seal / replay) |
 | `watchdog.py` | sidecar-loss detection, missing-segment marking |
 | `canon_vectors.py` / `.json` | cross-implementation canonical alignment vectors (key order / non-ASCII / escapes / numbers) |
+| `adapters/a2a_mcp/verdict_level_vectors.py` | verdict-level vectors (9): each gap kind must yield MISMATCH *of that kind*, a missing ledger must yield INCONCLUSIVE and never MISMATCH; condition-removal probe 8/8 |
 | `selftest_b0.py` | full self-test covering every criterion below |
 | `MANIFEST.sha256` | release bundle integrity manifest |
 
