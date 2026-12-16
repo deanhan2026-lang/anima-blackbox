@@ -8,7 +8,7 @@
 
 **能力图谱**：[DVEF 公开复算](https://github.com/deanhan2026-lang/anima-dvef-open-recompute) · [mesh-identity](https://github.com/deanhan2026-lang/mesh-identity) · [SOMA 自治层](https://github.com/deanhan2026-lang/anima-soma) · [MemGuard](https://github.com/deanhan2026-lang/anima-memguard) · [完整索引](https://github.com/deanhan2026-lang/anima-agent)
 
-> 机器可读的能力声明见 [`capabilities.json`](capabilities.json)。
+> 机器可读的能力声明见 [`capabilities.json`](capabilities.json)。精确的一致性计数与可复跑命令见 [`CONFORMANCE.md`](CONFORMANCE.md)。
 
 **协议适配器**：[A2A / MCP → 黑匣子双账适配器](adapters/a2a_mcp/) —— 把协议事件转成可重放判定，独立中间件，不改协议。
 
@@ -80,6 +80,7 @@ Watchdog ── 检测 sidecar 掉线 / 日志段缺失
 | `reconciler.py` | 言行差额对照 → 可复算判定单元（seal / replay） |
 | `watchdog.py` | sidecar 掉线检测，标记日志段缺失 |
 | `canon_vectors.py` / `.json` | 跨实现 canonical 口径对齐向量（键序 / 非ASCII / 转义 / 数字四类坑） |
+| `adapters/a2a_mcp/verdict_level_vectors.py` | 判定级向量（9 条）：三类差额各须产出**该类** MISMATCH、缺账须产 INCONCLUSIVE 且绝不 MISMATCH；附条件移除探针 8/8 |
 | `selftest_b0.py` | 全套自测，逐条验收下方判据 |
 | `mvp_runner.py` | 端到端核验运行器：真实账本链校验 / 载体拔离比对 / 判定重放 / 回执 |
 | `MANIFEST.sha256` | 发布包完整性清单 |
