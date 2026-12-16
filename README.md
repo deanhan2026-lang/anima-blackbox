@@ -28,7 +28,7 @@ git clone https://github.com/deanhan2026-lang/anima-blackbox.git && cd anima-bla
 python3 -X utf8 selftest_b0.py     # 24/24 PASS
 python3 -X utf8 canon_vectors.py   # canonical 对齐向量 ALL PASS
 python3 -X utf8 chain.py           # 混合口径分段校验 5/5 PASS
-python3 -X utf8 mvp_runner.py      # 端到端核验运行器 14/14 PASS
+python3 -X utf8 mvp_runner.py --self-test   # 端到端核验运行器 14/14 PASS
 ```
 
 **你应该看到**：`黑匣子自测：24/24 PASS` / `canonical vectors self-test: ALL PASS` / `chain segmented self-test: 5/5 PASS` / `MVP 骨架自测：14/14 PASS`。
