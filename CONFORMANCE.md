@@ -36,7 +36,7 @@ cannot be added together by accident.
 | Verdict-level vectors | 9/9 PASS | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py` |
 | Verdict-level seal checks | 9/9 PASS | (same command, second section) |
 | Registry-version binding + two-level replay | 14/14 PASS | `python3 -X utf8 test_registry_binding.py` |
-| Published-claim verification gate | 10/10 PASS | `python3 -X utf8 adapters/a2a_mcp/verify_claims.py` |
+| Published-claim verification gate | 12/12 PASS | `python3 -X utf8 adapters/a2a_mcp/verify_claims.py` |
 | Release-package integrity | 52/52 OK | `sha256sum -c MANIFEST.sha256` |
 | Negative-condition probes (join-side) | 5 | `python3 -X utf8 adapters/a2a_mcp/join_side_vectors.py` |
 | Negative-condition probes (verdict-level) | 8/8 | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --mutate` |
