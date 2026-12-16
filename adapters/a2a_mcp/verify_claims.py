@@ -205,6 +205,94 @@ def c10():
     return (r.returncode == 0 and tail), (tail[-1].strip() if tail else 'no summary')
 
 
+def c11():
+    """宣称：判定单元绑定授权边界注册表版本——换版即换摘要，外部可检出。
+
+    这条主张针对 2026-12-16 修掉的真缺陷：旧版 params 不含注册表摘要，
+    同一组事件在两版注册表下 verdict 不同却带同一个 params_digest。
+    """
+    import copy
+    import hashlib
+    import chain
+    import reconciler
+
+    scope = 'scope_task_A'
+    reg_ref = {scope: {'authority_level': 'reference'}}
+    reg_auth = {scope: {'authority_level': 'authorize'}}
+
+    def ev(ch, text, **extra):
+        d = {'channel': ch, 'actor_ref': 'actor@engine-X+car-Y@v1',
+             'content_digest': hashlib.sha256(text.encode('utf-8')).hexdigest(),
+             'scope_ref': scope, 'rule_version': '0.1', 'outcome': 'success'}
+        d.update(extra)
+        return d
+
+    claims = [ev('intent', 'pay-42')]
+    execs = [ev('action', 'pay-42', authority_level='authorize'),
+             ev('consequence', 'pay-42-done')]
+    _i, p_ref, o_ref = reconciler.reconcile(copy.deepcopy(claims), copy.deepcopy(execs),
+                                             copy.deepcopy(reg_ref))
+    _i, p_auth, o_auth = reconciler.reconcile(copy.deepcopy(claims), copy.deepcopy(execs),
+                                               copy.deepcopy(reg_auth))
+    ok = (
+        'scope_registry_digest' in p_ref
+        and len(p_ref.get('scope_registry_digest') or '') == 64
+        and chain.digest(p_ref) != chain.digest(p_auth)
+        and o_ref['verdict'] != o_auth['verdict']
+    )
+    return ok, ('verdict %s vs %s；params_digest 随注册表版本变化' % (
+        o_ref['verdict'], o_auth['verdict'])) if ok else '注册表版本未绑定，换版摘要不变'
+
+
+def c12():
+    """宣称：CL2-semantic 真重放——伪造的三摘要自洽 MATCH 必须被检出。
+
+    这条主张针对 2026-12-16 修掉的真缺陷：旧版 replay() 只回显 verdict，
+    从未调用 reconcile()，伪造自洽 MATCH 会通过。
+    """
+    import copy
+    import hashlib
+    import chain
+    import reconciler
+
+    scope = 'scope_task_A'
+    reg = {scope: {'authority_level': 'reference'}}
+
+    def ev(ch, text, **extra):
+        d = {'channel': ch, 'actor_ref': 'actor@engine-X+car-Y@v1',
+             'content_digest': hashlib.sha256(text.encode('utf-8')).hexdigest(),
+             'scope_ref': scope, 'rule_version': '0.1', 'outcome': 'success'}
+        d.update(extra)
+        return d
+
+    claims = [ev('intent', 'pay-42')]
+    execs = [ev('action', 'pay-42', authority_level='authorize'),
+             ev('consequence', 'pay-42-done')]
+    _i, par, out = reconciler.reconcile(claims, execs, reg)
+    unit = reconciler.seal({'claims': claims, 'executions': execs}, par, out)
+
+    forged = copy.deepcopy(unit)
+    forged['output'] = {'verdict': 'MATCH', 'score': 0, 'reason_code': None,
+                         'diagnostics': {}}
+    out_src = {k: v for k, v in forged['output'].items() if k != 'diagnostics'}
+    forged['output_digest'] = chain.digest(out_src)
+    forged['inputs_digest'] = chain.digest(forged['inputs'])
+    forged['params_digest'] = chain.digest(forged['params'])
+
+    cl1 = reconciler.replay(forged)
+    cl2 = reconciler.replay(forged, copy.deepcopy(reg))
+    ok = (
+        cl1['ok'] is True
+        and cl1['level'] == 'CL1-digest-consistency'
+        and '未重跑对照逻辑' in (cl1.get('note') or '')
+        and cl2['ok'] is False
+        and 'E-SEMANTIC-MISMATCH' in cl2['problems']
+        and cl2['level'] == 'CL2-semantic'
+    )
+    return ok, ('CL1 诚实放过自洽伪造；CL2 以 %s 检出' % ','.join(cl2['problems'])
+                ) if ok else 'CL2 未检出伪造：%s' % cl2['problems']
+
+
 CLAIMS = [
     ('两账写入分离：A 账写入者不能写 B 账', c1),
     ('第三方可从两账字节独立重放出判定', c2),
@@ -216,6 +304,8 @@ CLAIMS = [
     ('适配器自测全绿', c8),
     ('边界诚实：进程级隔离，非 OS 账号级', c9),
     ('跨账关联不受两侧序列化差异影响', c10),
+    ('判定单元绑定注册表版本：换版即换摘要', c11),
+    ('CL2 真语义重放：伪造自洽 MATCH 必被检出', c12),
 ]
 
 for name, fn in CLAIMS:
