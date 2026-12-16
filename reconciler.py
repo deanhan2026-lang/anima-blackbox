@@ -54,16 +54,24 @@ def reconcile(claim_events, exec_events, scope_registry=None):
         out = {'verdict': 'INCONCLUSIVE', 'score': 0,
                'reason_code': 'E-MISSING-LEDGER',
                'diagnostics': {'claims': len(claim_events), 'executions': len(exec_events)}}
-        return {'claims': claim_events, 'executions': exec_events}, _params(), out
+        return {'claims': claim_events, 'executions': exec_events}, _params(scope_registry), out
 
-    # scope 可核性闸：B账引用的 scope 必须都在注册表且未失效
+    # scope 可核性闸：B账引用的 scope 必须在注册表里，否则不可核 → INCONCLUSIVE。
+    #
+    # 边界（本实现**只查注册表成员资格，不查授权是否失效**）：
+    # 注册表里带 valid_until / expired / revoked 等时效字段时，本闸**不读它们**——
+    # 一个已过期但仍在注册表中的 scope 仍会参与对照，可能得出 MATCH。
+    # 换言之：本对照器回答"两本账说的是不是同一件事"，**不回答**"当时的授权还有效吗"。
+    # 授权时效是另一层判定（属于持有方的注册表语义），本实现不代做、不假装做了。
+    # 外部若要把时效纳入判定，必须自己持有带时效口径的注册表并另行核对——
+    # 见 README「边界」节与 A2A #2586 上关于 retention/lifetime 的讨论。
     bad_scope = [e.get('scope_ref') for e in exec_events
                  if e.get('scope_ref') not in scope_registry]
     if bad_scope:
         out = {'verdict': 'INCONCLUSIVE', 'score': 0,
                'reason_code': 'E-SCOPE-UNRESOLVABLE',
                'diagnostics': {'bad_scope_refs': sorted(set(bad_scope))}}
-        return {'claims': claim_events, 'executions': exec_events}, _params(), out
+        return {'claims': claim_events, 'executions': exec_events}, _params(scope_registry), out
 
     # 关联：用 (scope_ref, content_digest) 匹配"声称"与"执行"
     claim_index = {}
@@ -137,17 +145,22 @@ def reconcile(claim_events, exec_events, scope_registry=None):
         out = {'verdict': 'MATCH', 'score': 0,
                'reason_code': None, 'diagnostics': {'gaps': [], 'evidence': evidence}}
     inputs = {'claims': claim_events, 'executions': exec_events, 'evidence_strength': evidence}
-    return inputs, _params(), out
+    return inputs, _params(scope_registry), out
 
 
 def _level_rank(level):
     return {'reference': 0, 'authorize': 1}.get(level, -1)
 
 
-def _params():
+def _params(scope_registry=None):
     # 不含时间戳/随机数/会话ID——DVEF §6 硬约束
+    # 把 scope_registry 的规范摘要放进 params：外部重放时可校验"我用的注册表
+    # 是不是同一版"，且只出摘要不发明细（数据安全铁律）。
+    # 不绑定 registry 时摘要为 None，外部只能做 CL1 摘要级校验。
+    reg_digest = chain.digest(scope_registry) if scope_registry else None
     return {'rule_id': RULE_ID, 'rule_version': RULE_VERSION,
-            'spec_version': SPEC_VERSION, 'scope_policy': 'registry_ref_only'}
+            'spec_version': SPEC_VERSION, 'scope_policy': 'registry_ref_only',
+            'scope_registry_digest': reg_digest}
 
 
 def seal(input_obj, params_obj, output_obj):
@@ -179,29 +192,62 @@ def seal(input_obj, params_obj, output_obj):
     }
 
 
-def replay(unit):
-    """外部独立重放：只吃判定单元，重跑对照逻辑，比对三类摘要与 verdict/score。
+def replay(unit, scope_registry=None):
+    """外部独立重放（CL1 摘要级 / CL2 语义级）。
 
-    这是 §3.3 的'对照器本身可复算'——外部不需要我们的服务，拿单元就能算。
+    CL1（不传 scope_registry）：验三摘要一致 + 三态合法——只证明"没被改过"，
+      **不证明判定是对的**。不传注册表时诚实标 CL1，绝不冒充语义重放。
+    CL2（传 scope_registry）：真正调用 reconcile() 从 inputs 重算 verdict/score，
+      与原 output 比对，并用 params.scope_registry_digest 校验注册表同版。
+      只有 CL2 才配叫"可复算判定单元"——伪造的自洽 MATCH 会在这一步被检出。
+
+    有限深度边界（不假装解决）：外部必须自行持有同版 scope_registry；单元只给摘要不发明细。
     """
     problems = []
-    if chain.digest(unit.get('inputs')) != unit.get('inputs_digest'):
-        problems.append('E-INPUTS-DIGEST')
+    inputs = unit.get('inputs', {})
     params = unit.get('params', {})
+    out = unit.get('output', {})
+
+    # ── CL1：三摘要一致性 + 三态合法 ──────────────────────────
+    if chain.digest(inputs) != unit.get('inputs_digest'):
+        problems.append('E-INPUTS-DIGEST')
     if chain.digest(params) != unit.get('params_digest'):
         problems.append('E-PARAMS-DIGEST')
-    out = unit.get('output', {})
     out_src = {k: v for k, v in out.items() if k != 'diagnostics'}
     if chain.digest(out_src) != unit.get('output_digest'):
         problems.append('E-OUTPUT-DIGEST')
-    # 重跑逻辑（scope_registry 从 inputs 里取不到则视为不可核 → INCONCLUSIVE）
-    # 外部重放时若没有原始 scope 注册表，只做摘要级一致性 + 三态合法性校验；
-    # 完整语义重放需外部持有同版 scope_registry（有限深度边界，见 README）。
-    recalc = {'verdict': out.get('verdict'), 'score': out.get('score'),
-              'reason_code': out.get('reason_code')}
-    if recalc['verdict'] not in VERDICTS:
+    declared = {'verdict': out.get('verdict'), 'score': out.get('score'),
+                'reason_code': out.get('reason_code')}
+    if declared['verdict'] not in VERDICTS:
         problems.append('E-VERDICT-INVALID')
-    if recalc['verdict'] == 'INCONCLUSIVE' and not recalc['reason_code']:
+    if declared['verdict'] == 'INCONCLUSIVE' and not declared['reason_code']:
         problems.append('E-REASON-MISSING')
+
+    # 无 registry：诚实降级 CL1，绝不冒充语义重放
+    if scope_registry is None:
+        return {'ok': not problems, 'problems': problems,
+                'replayed': declared, 'level': 'CL1-digest-consistency',
+                'note': '未提供 scope_registry，仅摘要级校验，未重跑对照逻辑'}
+
+    # ── CL2：注册表同版校验 ───────────────────────────────────
+    want_digest = params.get('scope_registry_digest')
+    got_digest = chain.digest(scope_registry)
+    if want_digest and got_digest != want_digest:
+        problems.append('E-SCOPE-REGISTRY-DIGEST')
+
+    # ── CL2：真正重跑 reconcile() ─────────────────────────────
+    try:
+        _i, _p, recalc_out = reconcile(inputs.get('claims', []),
+                                       inputs.get('executions', []),
+                                       scope_registry)
+        recalc = {'verdict': recalc_out['verdict'], 'score': recalc_out['score'],
+                  'reason_code': recalc_out.get('reason_code')}
+        if recalc != declared:
+            problems.append('E-SEMANTIC-MISMATCH')
+    except Exception as e:
+        problems.append('E-REPLAY-ERROR:%s' % type(e).__name__)
+        recalc = declared
+
     return {'ok': not problems, 'problems': problems,
-            'replayed': recalc, 'level': 'CL1-digest-consistency'}
+            'replayed': recalc, 'level': 'CL2-semantic',
+            'note': '已从 inputs 重跑 reconcile() 并比对 verdict/score/reason_code'}
