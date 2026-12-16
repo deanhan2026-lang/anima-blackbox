@@ -19,6 +19,7 @@ git clone https://github.com/deanhan2026-lang/anima-blackbox.git && cd anima-bla
 python3 -X utf8 selftest_b0.py     # 24/24 PASS
 python3 -X utf8 canon_vectors.py   # canonical vectors ALL PASS
 python3 -X utf8 chain.py           # segmented chain check 5/5 PASS
+python3 -X utf8 mvp_runner.py --self-test   # end-to-end runner 14/14 PASS
 ```
 
 **Expected**: `24/24 PASS` / `ALL PASS` / `5/5 PASS`.
