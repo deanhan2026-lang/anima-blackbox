@@ -167,10 +167,30 @@ A2A 的 `message.parts` 同样压成 `[{kind, sha256, size}]`，原文不落盘�
 adapters/a2a_mcp/
 ├── adapter.py         # 核心转换层（纯标准库）
 ├── selftest.py        # 40/40 自测，含 7 组反向测试
-├── verify_claims.py   # 对外宣称核验闸门（9/9）
+├── verify_claims.py   # 对外宣称核验闸门（10/10）
+├── verdict_level_vectors.py  # 判定级向量（9 条）+ 条件移除探针（8/8）
 ├── demo.py            # 最小可用示例
 └── README.md
 ```
+
+### 判定级向量（verdict-level vectors）
+
+`verdict_level_vectors.py` 覆盖三态判定本身的边界，不是 join 键、也不是"判定存在"。
+它测的是**一个 checker 读不读得对**的两条方向：
+
+- 每一类具名差额（说了没做 / 做了没说 / 参数越界 / 后果不符）必须产出**该类**的 MISMATCH，
+  差额的 subtype 一起钉住，不只看 verdict 字符串；
+- 缺账必须产出 INCONCLUSIVE 且**绝不能**是 MISMATCH——缺账是关于证据的陈述，
+  报成 MISMATCH 就是对被审计方的误指控。
+
+```bash
+python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py            # 9/9 + seal 9/9
+python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --mutate   # 条件移除探针 8/8
+python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --emit     # 写出 JSON 向量
+```
+
+向量文件在 `vectors/verdict-level/{pass,fail}/`，每个 JSON 自带 ledger 事件、期望值与实测值，
+外部第三方无需读本仓库代码即可按文件复算。
 
 ### 对外宣称核验闸门
 
@@ -180,7 +200,7 @@ adapters/a2a_mcp/
 python3 -X utf8 adapters/a2a_mcp/verify_claims.py
 ```
 
-当前 9 项主张全部实测通过：
+当前 10 项主张全部实测通过：
 
 | 主张 | 实测依据 |
 |---|---|
@@ -193,6 +213,7 @@ python3 -X utf8 adapters/a2a_mcp/verify_claims.py
 | 参数与 A2A parts 只留摘要，原文不落盘 | 原文串不出现在事件 JSON 中 |
 | 适配器自测全绿 | `40 PASS / 0 FAIL` |
 | **边界诚实：进程级隔离，非 OS 账号级** | 源码确认隔离靠进程内 token 校验，未用 `chmod`/`uid` 等 OS 权限机制 |
+| 跨账关联不受两侧序列化差异影响 | `跨账关联向量：11 PASS / 0 FAIL` |
 
 最后一项是**刻意写进核验的**：我们对外说话时必须同时声明这条边界。夸大隔离强度会自毁信任，而信任是本项目的唯一资产。
 
