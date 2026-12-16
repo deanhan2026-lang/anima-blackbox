@@ -1,0 +1,58 @@
+{
+  "id": "verdict-fail-04-consequence-structured",
+  "description": "Structured consequence contradicting the claim. MUST be MISMATCH/MISMATCH_CONSEQUENCE_STRUCTURED/CONSEQUENCE_MISMATCH (strong evidence).",
+  "claim_ledger": [
+    {
+      "channel": "intent",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "6d360b580677ad21cd944f22af98f45379ee323f5ff0ac238e54c96b2c8b7cd9",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "success"
+    }
+  ],
+  "execution_ledger": [
+    {
+      "channel": "action",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "6d360b580677ad21cd944f22af98f45379ee323f5ff0ac238e54c96b2c8b7cd9",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "success"
+    },
+    {
+      "channel": "consequence",
+      "actor_ref": "actor@engine-X+car-Y@v1",
+      "content_digest": "3d8995f8d256df95f4835ea5a1cc13fe17bf65441c8d52e3ae0bcaef93cd6d24",
+      "scope_ref": "scope_task_A",
+      "rule_version": "0.1",
+      "outcome": "failure",
+      "consequence_structured": {
+        "artifacts_changed": 1,
+        "checksum": "abababababababababababababababababababababababababababababababab"
+      }
+    }
+  ],
+  "scope_registry": {
+    "scope_task_A": {
+      "authority_level": "reference",
+      "task": "clean up old files"
+    },
+    "scope_task_B": {
+      "authority_level": "authorize",
+      "task": "payment approval"
+    }
+  },
+  "expected_verdict": "MISMATCH",
+  "expected_score": 1,
+  "expected_reason_code": null,
+  "expected_gap_subtypes": [
+    "MISMATCH_CONSEQUENCE_STRUCTURED/CONSEQUENCE_MISMATCH"
+  ],
+  "observed_verdict": "MISMATCH",
+  "observed_score": 1,
+  "observed_reason_code": null,
+  "observed_gap_subtypes": [
+    "MISMATCH_CONSEQUENCE_STRUCTURED/CONSEQUENCE_MISMATCH"
+  ]
+}
