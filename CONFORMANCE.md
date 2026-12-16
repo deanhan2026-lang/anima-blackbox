@@ -35,8 +35,9 @@ cannot be added together by accident.
 | MVP runner self-test | 14/14 PASS | `python3 -X utf8 mvp_runner.py --self-test` |
 | Verdict-level vectors | 9/9 PASS | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py` |
 | Verdict-level seal checks | 9/9 PASS | (same command, second section) |
+| Registry-version binding + two-level replay | 14/14 PASS | `python3 -X utf8 test_registry_binding.py` |
 | Published-claim verification gate | 10/10 PASS | `python3 -X utf8 adapters/a2a_mcp/verify_claims.py` |
-| Release-package integrity | 50/50 OK | `sha256sum -c MANIFEST.sha256` |
+| Release-package integrity | 52/52 OK | `sha256sum -c MANIFEST.sha256` |
 | Negative-condition probes (join-side) | 5 | `python3 -X utf8 adapters/a2a_mcp/join_side_vectors.py` |
 | Negative-condition probes (verdict-level) | 8/8 | `python3 -X utf8 adapters/a2a_mcp/verdict_level_vectors.py --mutate` |
 
@@ -71,3 +72,19 @@ Vector counts and passing self-tests are evidence that the checkable parts of th
 reference implementation behave as described. They are not evidence of production
 readiness, of complete behavioral coverage, or of any external party's independent
 verification. See the README boundary section.
+
+One boundary is worth naming here because it is easy to assume away: **the reconciler
+does not adjudicate authorization validity.** The scope-resolvability gate checks registry
+membership only — it does not read `valid_until` / `expired` / `revoked` fields. A scope
+that has expired but is still registered still participates in the comparison and may
+produce `MATCH`. This is measured, not assumed: `test_registry_binding.py` asserts the
+current behaviour and asserts that the limitation is documented in the source. The
+reconciler answers "do the two ledgers describe the same thing"; it does not answer "was
+the authorization still valid at the time". That question belongs to the registry holder's
+semantics and is not performed here.
+
+The published `replay()` therefore has two honest levels: `CL1-digest-consistency`
+without a registry (proves "not tampered with", not that the verdict is right) and
+`CL2-semantic` with the same-version registry (actually re-runs the reconciliation). The
+unit carries `params.scope_registry_digest`, so substituting a different registry version
+changes the digest and is detected (`E-SCOPE-REGISTRY-DIGEST`).
