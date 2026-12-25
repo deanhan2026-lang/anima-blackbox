@@ -22,6 +22,7 @@ python3 -X utf8 selftest_b0.py     # 24/24 PASS
 python3 -X utf8 canon_vectors.py   # canonical vectors ALL PASS
 python3 -X utf8 chain.py           # segmented chain check 5/5 PASS
 python3 -X utf8 mvp_runner.py --self-test   # end-to-end runner 14/14 PASS
+python3 -X utf8 test_judge_integrity.py     # judge integrity + pass^k 27/27 PASS
 ```
 
 **Expected**: `24/24 PASS` / `ALL PASS` / `5/5 PASS`.
@@ -76,6 +77,11 @@ Key design choices:
 | `adapters/a2a_mcp/verdict_level_vectors.py` | verdict-level vectors (9): each gap kind must yield MISMATCH *of that kind*, a missing ledger must yield INCONCLUSIVE and never MISMATCH; condition-removal probe 8/8 |
 | `selftest_b0.py` | full self-test covering every criterion below |
 | `test_registry_binding.py` | regression for registry-version binding and two-level replay (14/14) |
+| `dvef_unit.py` | converts reconciler output into a DVEF-001 v0.4 verdict unit (sha256:-prefixed digests + Ed25519 signature); `recompute()` supports CL1/CL2 |
+| `judge_integrity.py` | judge (verifier) integrity pin: sha256 manifest of the judge files (`--emit` / `--verify`); verified before semantic replay |
+| `passk.py` | pass^k stability metric: all k trials must pass; flags `flaky_cases`; deterministic replay must be byte-identical across k runs |
+| `test_judge_integrity.py` | acceptance for judge integrity + pass^k (27 assertions incl. 4 negative controls) |
+| `ed25519_pure.py` | pure-stdlib Ed25519 (RFC 8032) primitives |
 | `MANIFEST.sha256` | release bundle integrity manifest |
 
 ---

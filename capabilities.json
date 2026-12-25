@@ -61,6 +61,18 @@
         "不修改协议消息结构，协议方无需接受任何提案即可独立使用",
         "参数与 A2A parts 只留 sha256 摘要，原文不落盘"
       ]
+    },
+    {
+      "id": "judge-integrity-passk",
+      "summary": "复算前校验判分器（verifier）自身文件完整性（sha256 清单，改一字节即复算无效）+ pass^k 稳定性度量（k 轮全过才算过）",
+      "entrypoint": "judge_integrity.py, passk.py, dvef_unit.py",
+      "verify_command": "python3 -X utf8 test_judge_integrity.py",
+      "evidence_strength": "reference-implementation",
+      "boundaries": [
+        "清单未签名：防误改不防同时改判分器与清单，后者需外部锚独立持有 files_digest",
+        "pass^k 对确定性判分器是恒等检查（应恒为 1.0）；用于非确定性判分器时才显判别力",
+        "不改变三数/G7，不产生外部有效性证据"
+      ]
     }
   ],
   "integration": {

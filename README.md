@@ -29,9 +29,10 @@ python3 -X utf8 selftest_b0.py     # 24/24 PASS
 python3 -X utf8 canon_vectors.py   # canonical 对齐向量 ALL PASS
 python3 -X utf8 chain.py           # 混合口径分段校验 5/5 PASS
 python3 -X utf8 mvp_runner.py --self-test   # 端到端核验运行器 14/14 PASS
+python3 -X utf8 test_judge_integrity.py     # 判分器完整性 + pass^k 27/27 PASS
 ```
 
-**你应该看到**：`黑匣子自测：24/24 PASS` / `canonical vectors self-test: ALL PASS` / `chain segmented self-test: 5/5 PASS` / `MVP 骨架自测：14/14 PASS`。
+**你应该看到**：`黑匣子自测：24/24 PASS` / `canonical vectors self-test: ALL PASS` / `chain segmented self-test: 5/5 PASS` / `MVP 骨架自测：14/14 PASS` / `RESULT: ALL PASS（0 项失败）`。
 
 再校验发布包完整性：`sha256sum -c MANIFEST.sha256`（macOS: `shasum -a 256 -c`）。
 
@@ -84,8 +85,23 @@ Watchdog ── 检测 sidecar 掉线 / 日志段缺失
 | `selftest_b0.py` | 全套自测，逐条验收下方判据 |
 | `test_registry_binding.py` | 注册表版本绑定 + 两级重放回归（14/14） |
 | `mvp_runner.py` | 端到端核验运行器：真实账本链校验 / 载体拔离比对 / 判定重放 / 回执 |
+| `dvef_unit.py` | 把 reconciler 产物转成 DVEF-001 v0.4 正式判定单元（三摘要 `sha256:` 前缀 + Ed25519 签名），复算器 `recompute()` 支持 CL1/CL2 两级 |
+| `judge_integrity.py` | **判分器完整性 pin**：判分器文件 sha256 清单（`--emit` / `--verify`）；复算前校验，任一文件被改/缺/规则不符 → 复算无效 |
+| `passk.py` | **pass^k 稳定性度量**：k 轮全过才算过、标 `flaky_cases`；确定性复算要求 k 轮结果逐字节一致 |
+| `test_judge_integrity.py` | 判分器完整性 + pass^k 验收（27 条断言，含 4 条阴性对照） |
+| `ed25519_pure.py` | 纯标准库 Ed25519（RFC 8032）原语 |
 | `MANIFEST.sha256` | 发布包完整性清单 |
 
+
+---
+
+## 判分器自己也要被审计：完整性校验 + pass^k（2026-12）
+
+复算链原来只校验**判定单元**的三摘要，没有校验**判分器自身**（`chain.py` / `reconciler.py` / `dvef_unit.py`）有没有被改过——只 pin 版本号不构成完整性校验：版本号是声明，文件字节才是实物。
+
+- `judge_integrity.py --emit judge_manifest.json` 产出判分器文件清单（含 `judge_integrity.py` 自身）；`recompute(unit, scope_registry=..., judge_manifest=man)` 在语义重放前逐文件对拍：**改一字节即 `E-JUDGE-FILE-MISMATCH`、`ok=False`、不再重跑对照逻辑**；不传清单则照旧校验但诚实标 `judge_integrity='unverified'`。
+- `passk.py`：`pass^k`（k 轮全过才算过，替代单次 Pass@1）。确定性判分器的 `pass^k` 必须 = `pass@1` = 1.0 且 k 轮结果逐字节一致；任何漂移即 `flaky_cases`。
+- **边界**：清单未签名——防「判分器被误改/顺手改」，不防「同时改判分器与清单」；后者要靠外部锚独立持有 `files_digest`。
 
 ---
 

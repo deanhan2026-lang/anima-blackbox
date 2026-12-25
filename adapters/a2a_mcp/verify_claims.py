@@ -293,6 +293,41 @@ def c12():
                 ) if ok else 'CL2 未检出伪造：%s' % cl2['problems']
 
 
+def c13():
+    """宣称：复算前校验判分器文件完整性（改一字节即复算无效）；pass^k 对确定性复算逐字节一致。"""
+    import chain
+    import dvef_unit as du
+    import judge_integrity as ji
+    import passk
+    import reconciler
+    scope = {'mcp:fs': {'authority_level': 'authorize'}}
+    ev = lambda ch: {'channel': ch, 'scope_ref': 'mcp:fs',
+                     'content_digest': chain.digest({'ak': 'a'}),
+                     'action_key': 'a', 'authority_level': 'reference'}
+    i, pp, o = reconciler.reconcile([ev('intent')], [ev('action')], scope)
+    unit = du.to_dvef_unit(reconciler.seal(i, pp, o), produced_by='claim-check',
+                           produced_at='2026-12-25T00:00:00Z')
+    man = ji.build_manifest()
+    r_ok = du.recompute(unit, scope_registry=scope, judge_manifest=man)
+    tmp = tempfile.mkdtemp(prefix='bb_judge_')
+    try:
+        for f in ji.DEFAULT_FILES:
+            shutil.copy2(os.path.join(_ROOT, f), os.path.join(tmp, f))
+        with open(os.path.join(tmp, 'reconciler.py'), 'ab') as fh:
+            fh.write(b'\n# tampered\n')
+        r_bad = du.recompute(unit, scope_registry=scope, judge_manifest=man, judge_dir=tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    pk = passk.recompute_pass_k(unit, scope_registry=scope, judge_manifest=man, k=3)
+    ok = (r_ok['ok'] and r_ok.get('judge_integrity') == 'verified'
+          and (not r_bad['ok']) and r_bad.get('judge_integrity') == 'failed'
+          and any(p.startswith('E-JUDGE-FILE-MISMATCH') for p in r_bad['problems'])
+          and pk['pass^k'] == 1.0 and pk['all_identical'])
+    return ok, ('verified / tampered->%s / pass^3=%s' % (
+        ','.join(r_bad['problems'][:2]), pk['pass^k'])) if ok else ('judge_integrity=%r bad=%r pk=%r' % (
+            r_ok.get('judge_integrity'), r_bad.get('problems'), pk))
+
+
 CLAIMS = [
     ('两账写入分离：A 账写入者不能写 B 账', c1),
     ('第三方可从两账字节独立重放出判定', c2),
@@ -306,6 +341,7 @@ CLAIMS = [
     ('跨账关联不受两侧序列化差异影响', c10),
     ('判定单元绑定注册表版本：换版即换摘要', c11),
     ('CL2 真语义重放：伪造自洽 MATCH 必被检出', c12),
+    ('复算前校验判分器完整性；pass^k 确定性复算逐字节一致', c13),
 ]
 
 for name, fn in CLAIMS:
